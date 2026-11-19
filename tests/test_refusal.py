@@ -33,3 +33,4 @@ def test_refusal_fallback(monkeypatch):
     assert len(generation_calls) == 2
 
     assert result["fallback_used"] is True
+    assert result["answer"] == "The gym allows guest passes."
