@@ -86,8 +86,9 @@ def generation(question: str, retrieved_strings: list[str]) -> tuple[str, float,
     generation_request_id = response._request_id
     return response.output_text, generation_latency_ms, response.usage.input_tokens, response.usage.output_tokens, response.usage.total_tokens, llm_model, generation_request_id
 
-def process_question(question):
-    request_id = str(uuid.uuid4())
+def process_question(question, request_id=None):
+    if request_id is None:
+        request_id = str(uuid.uuid4())
     start_time = time.perf_counter()
     docs, retrieved_chunk_ids, retrieval_scores, embedding_model, embedding_latency_ms, retrieval_latency_ms, embedding_tokens, upstream_request_id  = retrieve(question, 2)
     upstream_request_ids = [upstream_request_id]
@@ -146,6 +147,7 @@ def process_question(question):
                             "generation_request_ids": generation_request_ids,
                             "estimated_cost_usd": estimated_cost_usd,
                             "estimated_embedding_cost_usd": embedding_cost,
-                            "retrieved_docs": docs
+                            "retrieved_docs": docs,
+                            "question": question
             }
     return request_record
