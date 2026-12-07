@@ -55,4 +55,15 @@ while True:
             "request_id" : request_id
         }
         logging.error(error_record)
+        
         print("The AI service had a temporary server error. Please try again later.")
+    except Exception as error:
+        print("Something went wrong, try again.")
+        type_error = type(error).__name__
+        error_record = {
+            "event": "question_failed",
+            "error_type": type_error,
+            "request_id" : request_id
+        }
+        logging.exception(error_record)
+
