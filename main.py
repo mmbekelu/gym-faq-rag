@@ -3,7 +3,7 @@ from openai import APITimeoutError, APIConnectionError, RateLimitError
 import openai
 import uuid
 import logging
-logging.basicConfig(level=logging.INFO)
+logging.basicConfig(filename="gym_faq.log", encoding="utf-8",  level=logging.INFO)
 logging.getLogger("httpx2").setLevel(logging.WARNING)
 
 while True:
@@ -15,6 +15,8 @@ while True:
         request_id = str(uuid.uuid4())
         request_record = process_question(question, request_id)
         logging.info(request_record)
+        print(request_record["answer"])
+
     except APITimeoutError as error:
         type_error = type(error).__name__
         error_record = {

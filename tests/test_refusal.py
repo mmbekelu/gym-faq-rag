@@ -28,10 +28,11 @@ def test_refusal_fallback(monkeypatch):
     monkeypatch.setattr("app.rag.retrieve", fake_retrieve)
     monkeypatch.setattr("app.rag.generation", fake_generation)
 
-    result = process_question("Can I bring a guest?")
+    result = process_question("Can I bring a guest?", request_id="test-123")
+    
     assert calls == [2,20]
     assert len(generation_calls) == 2
-
+    assert result["request_id"] == "test-123"
     assert result["fallback_used"] is True
     assert result["answer"] == "The gym allows guest passes."
 
