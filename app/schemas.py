@@ -14,3 +14,7 @@ class AnswerResponse(BaseModel):
     refused: bool
     sources: list[SourceItem]
     latency_ms: int
+
+class GenerationResponse(BaseModel):
+    answer  : str
+    refused: bool

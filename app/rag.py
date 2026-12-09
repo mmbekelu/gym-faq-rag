@@ -2,6 +2,7 @@ from pathlib import Path
 from app.config import client
 import chromadb
 import time
+from app.schemas import GenerationResponse
 import uuid
 from datetime import datetime
 
@@ -79,7 +80,7 @@ def generation(question: str, retrieved_strings: list[str]) -> tuple[str, float,
     )
     input_text = f"Question:\n{question}\n\nRetrieved FAQ context:\n{combined}"
     start_time = time.perf_counter()
-    response = client.responses.create(model="gpt-6-luna", instructions=instructions, input=input_text)
+    response = client.responses.parse(model="gpt-6-luna", instructions=instructions, input=input_text)
     end_time = time.perf_counter()
     generation_latency_ms = (end_time - start_time) * 1000
     llm_model = response.model
