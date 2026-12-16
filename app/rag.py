@@ -60,7 +60,7 @@ def retrieve(question: str, n_results: int) -> tuple[list[str], list[str], list[
     upstream_request_id = response._request_id
     return documents, chunk_ids, retrieval_scores, embedding_model, embedding_latency_ms, retrieval_latency_ms, embedding_tokens, upstream_request_id
 
-def generation(question: str, retrieved_strings: list[str]) -> tuple[str, float, int, int, int, str, str | None]:
+def generation(question: str, retrieved_strings: list[str]) -> tuple[str, bool, float, int, int, int, str, str | None]:
     combined = " ".join(retrieved_strings)
     instructions = (
         "Answer using only the retrieved gym FAQ context. "
@@ -80,12 +80,17 @@ def generation(question: str, retrieved_strings: list[str]) -> tuple[str, float,
     )
     input_text = f"Question:\n{question}\n\nRetrieved FAQ context:\n{combined}"
     start_time = time.perf_counter()
-    response = client.responses.parse(model="gpt-6-luna", instructions=instructions, input=input_text)
+    response = client.responses.parse(model="gpt-6-luna", instructions=instructions, input=input_text, text_format=GenerationResponse)
     end_time = time.perf_counter()
     generation_latency_ms = (end_time - start_time) * 1000
     llm_model = response.model
     generation_request_id = response._request_id
-    return response.output_text, generation_latency_ms, response.usage.input_tokens, response.usage.output_tokens, response.usage.total_tokens, llm_model, generation_request_id
+    parsed_response = response.output_parsed
+    if parsed_response is None:
+        raise RuntimeError("Parsed response is missing.")
+    answer = parsed_response.answer
+    refused = parsed_response.refused
+    return answer, refused, generation_latency_ms, response.usage.input_tokens, response.usage.output_tokens, response.usage.total_tokens, llm_model, generation_request_id
 
 def process_question(question, request_id=None):
     if request_id is None:
@@ -96,20 +101,20 @@ def process_question(question, request_id=None):
     total_embedding_latency_ms = embedding_latency_ms
     total_embedding_tokens = embedding_tokens
     total_retrieval_latency_ms = retrieval_latency_ms
-    answer, generation_latency_ms, input_tokens, output_tokens, total_tokens, llm_model, generation_request_id = generation(question, docs)
+    answer, refused, generation_latency_ms, input_tokens, output_tokens, total_tokens, llm_model, generation_request_id = generation(question, docs)
     generation_request_ids = [generation_request_id]
     total_generation_latency_ms = generation_latency_ms
     fallback_used = False
     input_tokens_fallback = 0
     output_tokens_fallback = 0
     total_tokens_fallback = 0
-    if answer == "I don’t have enough information in the gym FAQ to answer that.":
+    if refused:
         docs, retrieved_chunk_ids, retrieval_scores, embedding_model, embedding_latency_ms_fallback, retrieval_latency_ms_fallback, embedding_tokens_fallback, upstream_request_id_fallback = retrieve(question, 20)
         upstream_request_ids.append(upstream_request_id_fallback)
         total_embedding_latency_ms += embedding_latency_ms_fallback
         total_embedding_tokens += embedding_tokens_fallback
         total_retrieval_latency_ms += retrieval_latency_ms_fallback
-        answer, generation_latency_ms_fallback, input_tokens_fallback, output_tokens_fallback, total_tokens_fallback, llm_model,  generation_request_id_fallback = generation(question, docs)
+        answer, refused, generation_latency_ms_fallback, input_tokens_fallback, output_tokens_fallback, total_tokens_fallback, llm_model,  generation_request_id_fallback = generation(question, docs)
         generation_request_ids.append(generation_request_id_fallback)
         total_generation_latency_ms += generation_latency_ms_fallback
         fallback_used = True

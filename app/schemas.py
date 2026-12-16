@@ -16,5 +16,5 @@ class AnswerResponse(BaseModel):
     latency_ms: int
 
 class GenerationResponse(BaseModel):
-    answer  : str
+    answer: str
     refused: bool
