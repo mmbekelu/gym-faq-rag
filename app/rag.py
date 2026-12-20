@@ -67,12 +67,14 @@ def generation(question: str, retrieved_strings: list[str]) -> tuple[str, bool, 
         "First determine whether the FAQ provides enough information "
         "to answer the user's specific question. "
 
-        "If the information is insufficient, reply with exactly this sentence: "
+        "If the information is insufficient, set refused to true. "
+        "Put exactly this sentence in the answer field: "
         "'I don’t have enough information in the gym FAQ to answer that.' "
         "Do not paraphrase this refusal, add explanations, or include other facts. "
         "This refusal rule takes priority over all answer-completeness instructions. "
 
-        "If the information is sufficient, give an accurate, concise answer "
+        "If the information is sufficient, set refused to false. "
+        "Provide an accurate, concise answer in the answer field "
         "using only the retrieved FAQ context. "
         "Include relevant conditions, restrictions, and exceptions. "
         "When the relevant FAQ explains both what is allowed and what is prohibited, "
@@ -101,9 +103,16 @@ def process_question(question, request_id=None):
     total_embedding_latency_ms = embedding_latency_ms
     total_embedding_tokens = embedding_tokens
     total_retrieval_latency_ms = retrieval_latency_ms
-    answer, refused, generation_latency_ms, input_tokens, output_tokens, total_tokens, llm_model, generation_request_id = generation(question, docs)
-    generation_request_ids = [generation_request_id]
-    total_generation_latency_ms = generation_latency_ms
+    if not docs:
+        answer = "I don’t have enough information in the gym FAQ to answer that."
+        refused = True
+        input_tokens = 0
+        output_tokens = 0
+        total_tokens = 0
+    else:
+        answer, refused, generation_latency_ms, input_tokens, output_tokens, total_tokens, llm_model, generation_request_id = generation(question, docs)
+        generation_request_ids = [generation_request_id]
+        total_generation_latency_ms = generation_latency_ms
     fallback_used = False
     input_tokens_fallback = 0
     output_tokens_fallback = 0
@@ -128,7 +137,6 @@ def process_question(question, request_id=None):
     total_embedding_price = 0.02
     embedding_cost = (total_embedding_tokens) / 1_000_000 * total_embedding_price
     estimated_cost_usd = embedding_cost + estimated_generation_cost
-    refused = answer == "I don’t have enough information in the gym FAQ to answer that."
     request_record = {"question": question,
                             "total_tokens": total_tokens + total_tokens_fallback,
                             "total_latency_ms": total_request_latency,
