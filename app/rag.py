@@ -109,6 +109,9 @@ def process_question(question, request_id=None):
         input_tokens = 0
         output_tokens = 0
         total_tokens = 0
+        total_generation_latency_ms = 0.0
+        generation_request_ids = []
+        llm_model = None
     else:
         answer, refused, generation_latency_ms, input_tokens, output_tokens, total_tokens, llm_model, generation_request_id = generation(question, docs)
         generation_request_ids = [generation_request_id]
@@ -117,15 +120,16 @@ def process_question(question, request_id=None):
     input_tokens_fallback = 0
     output_tokens_fallback = 0
     total_tokens_fallback = 0
-    if refused:
+    if docs and refused:
         docs, retrieved_chunk_ids, retrieval_scores, embedding_model, embedding_latency_ms_fallback, retrieval_latency_ms_fallback, embedding_tokens_fallback, upstream_request_id_fallback = retrieve(question, 20)
         upstream_request_ids.append(upstream_request_id_fallback)
         total_embedding_latency_ms += embedding_latency_ms_fallback
         total_embedding_tokens += embedding_tokens_fallback
         total_retrieval_latency_ms += retrieval_latency_ms_fallback
-        answer, refused, generation_latency_ms_fallback, input_tokens_fallback, output_tokens_fallback, total_tokens_fallback, llm_model,  generation_request_id_fallback = generation(question, docs)
-        generation_request_ids.append(generation_request_id_fallback)
-        total_generation_latency_ms += generation_latency_ms_fallback
+        if docs:
+            answer, refused, generation_latency_ms_fallback, input_tokens_fallback, output_tokens_fallback, total_tokens_fallback, llm_model,  generation_request_id_fallback = generation(question, docs)
+            generation_request_ids.append(generation_request_id_fallback)
+            total_generation_latency_ms += generation_latency_ms_fallback
         fallback_used = True
     end_time = time.perf_counter()
     total_request_latency = (end_time - start_time) * 1000
